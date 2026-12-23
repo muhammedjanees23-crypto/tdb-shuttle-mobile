@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../core/storage/trip_selection.dart';
 import '../core/utils/ist_time.dart';
 import '../features/booking/viewmodels/booking_view_model.dart';
 import '../features/booking/views/booking_screen.dart';
@@ -15,38 +16,64 @@ import '../repositories/trip_repository.dart';
 
 typedef _Journey = (ShuttleRoute, Trip);
 
-GoRouter createAppRouter({required AppClock clock}) => GoRouter(
-  routes: [
-    GoRoute(
-      path: '/',
-      builder: (context, state) => ChangeNotifierProvider(
-        create: (context) => TripsViewModel(
-          repository: context.read<TripRepository>(),
-          clock: clock,
-        )..initialize(),
-        builder: (context, _) =>
-            TripsScreen(onBook: (trip) => _book(context, trip)),
+GoRouter createAppRouter({required AppClock clock, SelectionStore? store}) {
+  int visit = 0;
+  TripSelection? link;
+  return GoRouter(
+    redirect: (_, state) {
+      final uri = state.uri;
+      if (uri.hasScheme || uri.hasAuthority) {
+        final selection = parseSelection(uri);
+        if (selection == null) return '/';
+        link = selection;
+        // A repeated platform URI must still reach an already mounted screen.
+        return '/?visit=${++visit}';
+      }
+      if (uri.path != '/' && uri.path != '/book') return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) {
+          final incoming = state.uri.queryParameters['visit'] == '$visit'
+              ? link
+              : null;
+          return ChangeNotifierProvider(
+            create: (context) => TripsViewModel(
+              repository: context.read<TripRepository>(),
+              clock: clock,
+              store: store,
+              initialLink: incoming,
+            )..initialize(),
+            builder: (context, _) => TripsScreen(
+              link: incoming,
+              visit: visit,
+              onBook: (trip) => _book(context, trip),
+            ),
+          );
+        },
+        routes: [
+          GoRoute(
+            path: 'book',
+            redirect: (_, state) => state.extra is _Journey ? null : '/',
+            builder: (context, state) {
+              final (route, trip) = state.extra! as _Journey;
+              return ChangeNotifierProvider(
+                create: (context) => BookingViewModel(
+                  trip: trip,
+                  repository: context.read<BookingRepository>(),
+                  clock: clock,
+                ),
+                child: BookingScreen(route: route),
+              );
+            },
+          ),
+        ],
       ),
-      routes: [
-        GoRoute(
-          path: 'book',
-          redirect: (_, state) => state.extra is _Journey ? null : '/',
-          builder: (context, state) {
-            final (route, trip) = state.extra! as _Journey;
-            return ChangeNotifierProvider(
-              create: (context) => BookingViewModel(
-                trip: trip,
-                repository: context.read<BookingRepository>(),
-                clock: clock,
-              ),
-              child: BookingScreen(route: route),
-            );
-          },
-        ),
-      ],
-    ),
-  ],
-);
+    ],
+  );
+}
 
 Future<void> _book(BuildContext context, Trip trip) async {
   if (ModalRoute.of(context)?.isCurrent != true) return;

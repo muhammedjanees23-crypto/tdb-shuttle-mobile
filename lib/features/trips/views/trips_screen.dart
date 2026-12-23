@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/errors/shuttle_exception.dart';
+import '../../../core/storage/trip_selection.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/trip.dart';
 import '../viewmodels/trips_view_model.dart';
@@ -11,7 +12,9 @@ import '../widgets/journey_picker.dart';
 import '../widgets/departure_ticket.dart';
 
 class TripsScreen extends StatefulWidget {
-  const TripsScreen({super.key, this.onBook});
+  const TripsScreen({super.key, this.onBook, this.link, this.visit = 0});
+  final TripSelection? link;
+  final int visit;
 
   /// Only supplied when a real booking flow is available.
   final ValueChanged<Trip>? onBook;
@@ -55,6 +58,18 @@ class _TripsScreenState extends State<TripsScreen> {
   }
 
   @override
+  void didUpdateWidget(TripsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final link = widget.link;
+    final visit = widget.visit;
+    if (link != null && oldWidget.visit != visit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.visit == visit) unawaited(_model.openLink(link));
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _boundary?.cancel();
     _model.removeListener(_scheduleBoundary);
@@ -64,21 +79,30 @@ class _TripsScreenState extends State<TripsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: RefreshIndicator(
-              onRefresh: context.read<TripsViewModel>().refresh,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  const SliverToBoxAdapter(child: _JourneyBanner()),
-                  const SliverToBoxAdapter(child: JourneyPicker()),
-                  _Schedule(onBook: widget.onBook),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ],
+    final hasHistory = context.select(
+      (TripsViewModel model) => model.canGoBack,
+    );
+    return PopScope<Object?>(
+      canPop: !hasHistory,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && mounted) unawaited(_model.back());
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: RefreshIndicator(
+                onRefresh: context.read<TripsViewModel>().refresh,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    const SliverToBoxAdapter(child: _JourneyBanner()),
+                    const SliverToBoxAdapter(child: JourneyPicker()),
+                    _Schedule(onBook: widget.onBook),
+                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  ],
+                ),
               ),
             ),
           ),
