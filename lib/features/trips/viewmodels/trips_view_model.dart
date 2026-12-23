@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/errors/shuttle_exception.dart';
+import '../../../core/storage/trip_selection.dart';
 import '../../../core/utils/ist_time.dart';
 import '../../../models/booking_result.dart';
 import '../../../models/shuttle_route.dart';
@@ -30,12 +31,24 @@ final class LoadState<T> {
 }
 
 final class TripsViewModel extends ChangeNotifier {
-  TripsViewModel({required TripRepository repository, required AppClock clock})
-    : _repository = repository,
-      _clock = clock {
+  TripsViewModel({
+    required TripRepository repository,
+    required AppClock clock,
+    SelectionStore? store,
+    TripSelection? initialLink,
+  }) : _store = store,
+       _pendingLink = initialLink,
+       _repository = repository,
+       _clock = clock {
     _updateDates();
   }
 
+  final SelectionStore? _store;
+  TripSelection? _pendingLink;
+  final _history = <TripSelection>[];
+  bool get canGoBack =>
+      _history.isNotEmpty && _routes.phase == LoadPhase.success;
+  TripSelection get _current => (route: _routeId!, date: _date);
   final TripRepository _repository;
   final AppClock _clock;
   bool _disposed = false;
@@ -127,6 +140,13 @@ final class TripsViewModel extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      if (_routeId == null) {
+        final saved = _store?.read();
+        if (saved != null) {
+          _routeId = saved.route;
+          if (_dates.contains(saved.date)) _date = saved.date;
+        }
+      }
       if (!result.any((r) => r.id == _routeId)) {
         _routeId = result
             .firstWhere((r) => r.id == 'NLK-PMB', orElse: () => result.first)
@@ -138,7 +158,49 @@ final class TripsViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final link = _pendingLink;
+    _pendingLink = null;
+    if (link != null && _valid(link)) _select(link);
     await _loadTrips();
+  }
+
+  bool _valid(TripSelection choice) =>
+      _dates.contains(choice.date) &&
+      _routes.items.any((r) => r.id == choice.route);
+
+  bool _select(TripSelection choice) {
+    if (choice == _current) return false;
+    _history.add(_current);
+    _routeId = choice.route;
+    _date = choice.date;
+    return true;
+  }
+
+  Future<void> openLink(TripSelection choice) async {
+    if (_disposed) return;
+    if (_routes.phase != LoadPhase.success) {
+      _pendingLink = choice;
+      if (!_routes.busy) await refreshRoutes();
+      return;
+    }
+    final previous = _date;
+    _updateDates();
+    final changed = _valid(choice) && _select(choice);
+    if (changed || previous != _date) await _loadTrips();
+  }
+
+  Future<void> back() async {
+    if (_disposed || !canGoBack) return;
+    _updateDates();
+    while (_history.isNotEmpty) {
+      final previous = _history.removeLast();
+      if (!_valid(previous) || previous == _current) continue;
+      _routeId = previous.route;
+      _date = previous.date;
+      await _loadTrips();
+      return;
+    }
+    notifyListeners();
   }
 
   Future<void> selectRoute(String id) async {
@@ -146,7 +208,7 @@ final class TripsViewModel extends ChangeNotifier {
       return;
     }
     _updateDates();
-    _routeId = id;
+    _select((route: id, date: _date));
     await _loadTrips();
   }
 
@@ -156,7 +218,7 @@ final class TripsViewModel extends ChangeNotifier {
     final previous = _date;
     final window = _dates;
     _updateDates();
-    if (_dates.contains(day)) _date = day;
+    if (_dates.contains(day)) _select((route: _routeId!, date: day));
     if (_date == previous) {
       if (window != _dates) notifyListeners();
       return;
@@ -213,6 +275,9 @@ final class TripsViewModel extends ChangeNotifier {
     final id = _routeId!;
     final day = _date;
     final token = ++_request;
+    if (!refreshing || _store?.read() != _current) {
+      unawaited(_store?.save(_current));
+    }
     _trips = LoadState._(refreshing ? LoadPhase.refreshing : LoadPhase.loading);
     notifyListeners();
     try {
