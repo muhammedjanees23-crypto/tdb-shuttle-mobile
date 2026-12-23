@@ -28,7 +28,25 @@ Android is the primary target. Native iOS builds require macOS and Xcode.
 - The booking screen owns its form controllers. The booking ViewModel bounds quantity and prevents overlapping submits. The API validates again after latency and updates inventory synchronously. A successful booking returns an immutable booking and updated trip together, avoiding a second network call.
 - All five mock operations simulate 200-1500 ms latency and 20% failures by default. The default timeout is 10 seconds. Tests inject controlled waits, clock, offline status and failures. Failures occur before writes. There are no automatic booking retries.
 - Names and normalized phones stay in memory for the session. Format validation and phone lookup do not establish ownership. Restarting resets all records. One-isolate consistency offers no distributed guarantees. Production needs authenticated access, server time, transactional inventory and idempotent mutation handling.
-- P2-P5 cover deep links and restoration, uncertain booking outcomes, booking management and language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
+- P3-P5 cover uncertain booking outcomes, booking management and language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
+
+## P2 deep links and restoration
+
+The device stores only the selected route ID and IST calendar date in one SharedPreferences entry. A valid link overrides that pair. Back retraces route and date changes within the current session. Reopening restores the last pair, without restoring history or reservations. Invalid links leave the current selection or startup defaults in place. A missing route falls back to Nilakkal to Pamba or the first route. An expired saved date falls back to today.
+
+Install the updated app on a device or simulator. Run these commands from a host shell with a date in today's eight-day IST window. The example works from 20 through 27 December 2026 IST.
+
+```sh
+adb shell am start -W -a android.intent.action.VIEW -d "'tdbshuttle://trips?route=NLK-PMB&date=2026-12-27'" in.tdb.tdb_shuttle_mobile
+xcrun simctl openurl booted 'tdbshuttle://trips?route=NLK-PMB&date=2026-12-27'
+```
+
+1. Select Erumely to Pamba and a different travel date. Close and reopen the app to verify restoration.
+2. With Trips open, run the command for your platform. Check Nilakkal to Pamba and the requested date. On Android use system Back to restore the previous pair.
+3. Repeat with an unavailable route or impossible date. Verify the current selection survives. Switch dates rapidly and check that only the last requested schedule appears.
+4. Run `flutter test --no-pub test/features/trips/selection_test.dart` for deterministic link, restoration, back and out-of-order tests.
+
+Preference failures allow session-only use. Custom schemes do not authenticate senders. Route and date values are validated before selecting trips.
 
 ## Verify
 
