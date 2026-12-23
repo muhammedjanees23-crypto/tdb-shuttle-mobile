@@ -26,9 +26,9 @@ Android is the primary target. Native iOS builds require macOS and Xcode.
 - `lib/main.dart` builds one in-memory API and injects both repositories with the same inventory. Provider scopes ChangeNotifier ViewModels to go_router routes.
 - The Trips ViewModel maintains independent route and trip states. The rolling window covers today plus seven IST dates. UTC instants and an injectable clock drive departures.
 - The booking screen owns its form controllers. The booking ViewModel bounds quantity and prevents overlapping submits. The API validates again after latency and updates inventory synchronously. A successful booking returns an immutable booking and updated trip together, avoiding a second network call.
-- All five mock operations simulate 200-1500 ms latency and 20% failures by default. The default timeout is 10 seconds. Tests inject controlled waits, clock, offline status and failures. Failures occur before writes. There are no automatic booking retries.
+- All five mock operations simulate 200-1500 ms latency and 20% failures by default. The default timeout is 10 seconds. Tests inject controlled waits, clock, offline status and failures. Default failures occur before writes. Tests can also drop a booking response after inventory commits. There are no automatic booking retries.
 - Names and normalized phones stay in memory for the session. Format validation and phone lookup do not establish ownership. Restarting resets all records. One-isolate consistency offers no distributed guarantees. Production needs authenticated access, server time, transactional inventory and idempotent mutation handling.
-- P3-P5 cover uncertain booking outcomes, booking management and language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
+- P4 and P5 cover booking management and language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
 
 ## P2 deep links and restoration
 
@@ -49,6 +49,14 @@ xcrun simctl openurl booted 'tdbshuttle://trips?route=NLK-PMB&date=2026-12-27'
 4. Run `flutter test --no-pub test/features/trips/selection_test.dart` for deterministic link, restoration, back and out-of-order tests.
 
 Preference failures allow session-only use. Custom schemes do not authenticate senders. Route and date values are validated before selecting trips.
+
+## P3 safe submit
+
+One UUID identifies a logical booking. Retrying the same normalized payload reuses it. Changing details after a definite failure starts a new attempt. Concurrent taps are blocked. After a lost confirmation, the form locks its details and Back until **Check reservation** resolves the original request. A connection failure during this check leaves the result uncertain. There are no automatic retries.
+
+The mock indexes committed bookings by key. Replays return the original reservation and current inventory even after departure. Conflicting payloads are rejected. No passenger details or keys are written to preferences. Protection lasts for this in-memory session. Production needs durable, authenticated server-side idempotency and recovery across process termination.
+
+Run `flutter test --no-pub test/features/booking` for deterministic failure and retry checks. Set `MockNetwork(loseBookingResponse: () => true, failureRate: 0)` in a test to lose the first confirmation after commit.
 
 ## Verify
 
