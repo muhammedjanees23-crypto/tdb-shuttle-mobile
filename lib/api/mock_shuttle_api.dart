@@ -102,6 +102,8 @@ final class MockShuttleApi {
     final booking = Booking(
       id: 'B${_bookings.length + 1}',
       tripId: trip.id,
+      route: MockSeedData.routes.firstWhere((r) => r.id == trip.routeId),
+      departureUtc: trip.departureUtc,
       passengerName: name,
       phone: phone,
       seats: request.seats,
@@ -131,7 +133,10 @@ final class MockShuttleApi {
     );
   }
 
-  Future<Booking> cancelBooking(String bookingId) async {
+  Future<Booking> cancelBooking(String bookingId) async =>
+      (await cancelWithInventory(bookingId)).booking;
+
+  Future<BookingResult> cancelWithInventory(String bookingId) async {
     await _network.simulate();
     final booking =
         _bookings[bookingId] ?? (throw ShuttleException.unknownBooking);
@@ -147,6 +152,6 @@ final class MockShuttleApi {
     final cancelled = booking.cancelled();
     _trips[trip.id] = updated;
     _bookings[booking.id] = cancelled;
-    return cancelled;
+    return BookingResult(booking: cancelled, updatedTrip: updated);
   }
 }

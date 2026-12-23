@@ -28,7 +28,7 @@ Android is the primary target. Native iOS builds require macOS and Xcode.
 - The booking screen owns its form controllers. The booking ViewModel bounds quantity and prevents overlapping submits. The API validates again after latency and updates inventory synchronously. A successful booking returns an immutable booking and updated trip together, avoiding a second network call.
 - All five mock operations simulate 200-1500 ms latency and 20% failures by default. The default timeout is 10 seconds. Tests inject controlled waits, clock, offline status and failures. Default failures occur before writes. Tests can also drop a booking response after inventory commits. There are no automatic booking retries.
 - Names and normalized phones stay in memory for the session. Format validation and phone lookup do not establish ownership. Restarting resets all records. One-isolate consistency offers no distributed guarantees. Production needs authenticated access, server time, transactional inventory and idempotent mutation handling.
-- P4 and P5 cover booking management and language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
+- P5 covers language preferences. Malayalam glyph fallback is bundled. Interface copy is English.
 
 ## P2 deep links and restoration
 
@@ -49,6 +49,14 @@ xcrun simctl openurl booted 'tdbshuttle://trips?route=NLK-PMB&date=2026-12-27'
 4. Run `flutter test --no-pub test/features/trips/selection_test.dart` for deterministic link, restoration, back and out-of-order tests.
 
 Preference failures allow session-only use. Custom schemes do not authenticate senders. Route and date values are validated before selecting trips.
+
+## P4 My Bookings
+
+[P4 pull request #4](https://github.com/muhammedjanees23-crypto/tdb-shuttle-mobile/pull/4)
+
+Open **My Bookings** and enter the phone number used in this session. This demo lookup does not verify identity. Use synthetic details only. Reservations disappear when the mock service restarts.
+
+Before departure, select **Cancel booking** and check the journey and seat count. Confirmation immediately shows **Cancelled**. If the request fails, the ticket returns to **Confirmed** with an error. Retry while the shuttle is still available. Successful cancellation updates the trip inventory without another lookup.
 
 ## P3 safe submit
 

@@ -5,5 +5,5 @@ import '../models/booking_result.dart';
 abstract interface class BookingRepository {
   Future<BookingResult> createBooking(BookingRequest request);
   Future<List<Booking>> getBookings(String phone);
-  Future<Booking> cancelBooking(String bookingId);
+  Future<BookingResult> cancelBooking(String bookingId);
 }

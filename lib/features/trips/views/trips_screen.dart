@@ -12,7 +12,14 @@ import '../widgets/journey_picker.dart';
 import '../widgets/departure_ticket.dart';
 
 class TripsScreen extends StatefulWidget {
-  const TripsScreen({super.key, this.onBook, this.link, this.visit = 0});
+  const TripsScreen({
+    super.key,
+    this.onBook,
+    this.onMyBookings,
+    this.link,
+    this.visit = 0,
+  });
+  final VoidCallback? onMyBookings;
   final TripSelection? link;
   final int visit;
 
@@ -98,6 +105,22 @@ class _TripsScreenState extends State<TripsScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     const SliverToBoxAdapter(child: _JourneyBanner()),
+                    if (widget.onMyBookings != null)
+                      SliverToBoxAdapter(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: TextButton.icon(
+                              onPressed: widget.onMyBookings,
+                              icon: const Icon(
+                                Icons.confirmation_number_outlined,
+                              ),
+                              label: const Text('My Bookings'),
+                            ),
+                          ),
+                        ),
+                      ),
                     const SliverToBoxAdapter(child: JourneyPicker()),
                     _Schedule(onBook: widget.onBook),
                     const SliverToBoxAdapter(child: SizedBox(height: 24)),
