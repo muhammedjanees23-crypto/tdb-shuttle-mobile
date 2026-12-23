@@ -43,6 +43,7 @@ void main() {
   )).singleWhere((t) => t.departureUtc.hour == 3);
 
   BookingRequest request(Trip trip) => BookingRequest(
+    idempotencyKey: 'test-booking',
     tripId: trip.id,
     passengerName: 'Test',
     phone: phone,
@@ -104,6 +105,7 @@ void main() {
       await expectLater(
         context.read<BookingRepository>().createBooking(
           const BookingRequest(
+            idempotencyKey: 'substitute',
             tripId: 'test',
             passengerName: 'Test',
             phone: phone,

@@ -1,5 +1,10 @@
 /// Stable failure codes for presentation mapping. Never include passenger data.
 enum ShuttleException implements Exception {
+  invalidKey('A booking request identifier is required.'),
+  conflictingRequest('These details differ from the original booking request.'),
+  outcomeUnknown(
+    'Your reservation may have succeeded. Retry this same request to confirm it without reserving twice.',
+  ),
   unexpected('Unable to load the requested information.'),
   network('The service is temporarily unavailable.'),
   offline('The connection is unavailable.'),

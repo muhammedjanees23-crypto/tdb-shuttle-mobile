@@ -45,6 +45,7 @@ final class MockShuttleApi {
   final MockNetwork _network;
   final _trips = <String, Trip>{};
   final _bookings = <String, Booking>{};
+  final _bookingIdsByKey = <String, String>{};
 
   Future<List<ShuttleRoute>> getRoutes() async {
     await _network.simulate();
@@ -73,10 +74,27 @@ final class MockShuttleApi {
 
   Future<BookingResult> createBooking(BookingRequest request) async {
     await _network.simulate();
-    // Keep validation and both writes synchronous after the last await.
-    final trip = _trips[request.tripId] ?? (throw ShuttleException.unknownTrip);
+    // Resolve replays before checking today's inventory or departure eligibility.
+    // No await separates lookup, validation and the three writes below.
+    final key = request.idempotencyKey;
+    if (key.trim().isEmpty) throw ShuttleException.invalidKey;
     final name = BookingValidator.name(request.passengerName);
     final phone = BookingValidator.phone(request.phone);
+    final previousId = _bookingIdsByKey[key];
+    if (previousId != null) {
+      final previous = _bookings[previousId]!;
+      if (previous.tripId != request.tripId ||
+          previous.seats != request.seats ||
+          previous.passengerName != name ||
+          previous.phone != phone) {
+        throw ShuttleException.conflictingRequest;
+      }
+      return BookingResult(
+        booking: previous,
+        updatedTrip: _trips[previous.tripId]!,
+      );
+    }
+    final trip = _trips[request.tripId] ?? (throw ShuttleException.unknownTrip);
     final now = _clock().toUtc();
     if (trip.hasDeparted(now)) throw ShuttleException.departed;
     BookingValidator.seats(request.seats, trip.remainingSeats);
@@ -94,6 +112,10 @@ final class MockShuttleApi {
     );
     _trips[trip.id] = updated;
     _bookings[booking.id] = booking;
+    _bookingIdsByKey[key] = booking.id;
+    if (_network.loseBookingResponse?.call() ?? false) {
+      throw ShuttleException.outcomeUnknown;
+    }
     return BookingResult(booking: booking, updatedTrip: updated);
   }
 

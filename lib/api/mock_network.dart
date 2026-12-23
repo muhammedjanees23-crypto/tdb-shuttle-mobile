@@ -14,6 +14,7 @@ final class MockNetwork {
     this.timeout = const Duration(seconds: 10),
     this.isOffline,
     this.shouldFail,
+    this.loseBookingResponse,
     Future<void> Function(Duration)? wait,
     Random? random,
   }) : _wait = wait,
@@ -34,6 +35,9 @@ final class MockNetwork {
   final Duration timeout;
   final bool Function()? isOffline;
   final bool Function()? shouldFail;
+
+  /// Called only after a new booking has been recorded.
+  final bool Function()? loseBookingResponse;
   final Future<void> Function(Duration)? _wait;
   final Random _random;
 
