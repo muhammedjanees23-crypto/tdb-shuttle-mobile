@@ -1,3 +1,5 @@
+import 'package:tdb_shuttle_mobile/shared/widgets/phone_number_field.dart';
+
 import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,7 +15,6 @@ class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key, this.embedded = false});
 
   final bool embedded;
-
   @override
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
@@ -39,6 +40,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   @override
   Widget build(BuildContext context) {
     final model = context.watch<MyBookingsViewModel>();
+    final locale = Localizations.localeOf(context);
+
+    debugPrint('My Bookings locale: ${locale.languageCode}');
+
     final busy = model.pending != null;
     final bookings = model.items;
     void search() {
@@ -46,70 +51,64 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       model.lookup(_phone.text);
     }
 
+    final content = SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: 1 + (bookings?.length ?? 0),
+            itemBuilder: (context, index) {
+              if (index > 0) return _BookingTicket(bookings![index - 1]);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n(context).lookupHelp,
+                    style: const TextStyle(color: AppTheme.muted),
+                  ),
+                  const SizedBox(height: 16),
+                  PhoneNumberField(
+                    controller: _phone,
+                    label: l10n(context).phone,
+                    fillColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.03),
+                  ),
+
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: busy || model.loading ? null : search,
+                    child: Text(
+                      model.loading
+                          ? l10n(context).searching
+                          : model.error != null && model.failedId == null
+                          ? l10n(context).retry
+                          : l10n(context).findBookings,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (model.loading)
+                    LinearProgressIndicator(
+                      semanticsLabel: l10n(context).searchingBookings,
+                    ),
+                  if (model.error != null && model.failedId == null)
+                    _ErrorMessage(errorText(context, model.error!)),
+                  if (bookings != null && bookings.isEmpty)
+                    Text(l10n(context).noBookings),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (widget.embedded) return content;
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: widget.embedded
-            ? null
-            : AppBar(title: Text(l10n(context).myBookings)),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: 1 + (bookings?.length ?? 0),
-                itemBuilder: (context, index) {
-                  if (index > 0) return _BookingTicket(bookings![index - 1]);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        l10n(context).lookupHelp,
-                        style: const TextStyle(color: AppTheme.muted),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.search,
-                        enabled: !busy,
-                        enableSuggestions: false,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: l10n(context).phone,
-                          prefixIcon: const Icon(Icons.phone_outlined),
-                        ),
-                        onChanged: (_) => model.clear(),
-                        onSubmitted: (_) => search(),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: busy || model.loading ? null : search,
-                        child: Text(
-                          model.loading
-                              ? l10n(context).searching
-                              : model.error != null && model.failedId == null
-                              ? l10n(context).retry
-                              : l10n(context).findBookings,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (model.loading)
-                        LinearProgressIndicator(
-                          semanticsLabel: l10n(context).searchingBookings,
-                        ),
-                      if (model.error != null && model.failedId == null)
-                        _ErrorMessage(errorText(context, model.error!)),
-                      if (bookings != null && bookings.isEmpty)
-                        Text(l10n(context).noBookings),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+        appBar: AppBar(title: Text(l10n(context).myBookings)),
+        body: content,
       ),
     );
   }
