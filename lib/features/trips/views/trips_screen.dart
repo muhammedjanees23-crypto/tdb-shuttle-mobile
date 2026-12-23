@@ -1,3 +1,4 @@
+import '../../../core/utils/localization.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -105,6 +106,37 @@ class _TripsScreenState extends State<TripsScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     const SliverToBoxAdapter(child: _JourneyBanner()),
+                    if (context.watch<ValueChanged<Locale>?>() != null)
+                      SliverToBoxAdapter(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Semantics(
+                              label: l10n(context).language,
+                              child: DropdownButton<Locale>(
+                                value: Localizations.localeOf(context),
+                                itemHeight: 48,
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    context.read<ValueChanged<Locale>>()(value);
+                                  }
+                                },
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: Locale('en'),
+                                    child: Text('English'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: Locale('ml'),
+                                    child: Text('മലയാളം'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (widget.onMyBookings != null)
                       SliverToBoxAdapter(
                         child: Align(
@@ -116,7 +148,7 @@ class _TripsScreenState extends State<TripsScreen> {
                               icon: const Icon(
                                 Icons.confirmation_number_outlined,
                               ),
-                              label: const Text('My Bookings'),
+                              label: Text(l10n(context).myBookings),
                             ),
                           ),
                         ),
@@ -199,7 +231,7 @@ class _JourneyBanner extends StatelessWidget {
                         ),
                         Flexible(
                           child: Text(
-                            'Travancore\nDevaswom Board',
+                            l10n(context).board,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
@@ -214,7 +246,7 @@ class _JourneyBanner extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        'Sabarimala',
+                        l10n(context).sabarimala,
                         style: AppTheme.heading.copyWith(
                           fontSize: large
                               ? (width / 14.5).clamp(21.0, 38.0)
@@ -228,9 +260,9 @@ class _JourneyBanner extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Pilgrim Shuttle',
-                      style: TextStyle(
+                    Text(
+                      l10n(context).pilgrim,
+                      style: const TextStyle(
                         fontSize: 18,
                         color: Colors.white,
                         fontWeight: FontWeight.w500,
@@ -270,16 +302,16 @@ class _Schedule extends StatelessWidget {
       final failure = routes.failure ?? trips.failure;
       final busy = routes.busy || trips.busy;
       final message = switch (failure) {
-        ShuttleException.offline => 'Connection unavailable.',
-        ShuttleException.timeout => 'The request timed out.',
-        null when routes.busy => 'Loading shuttle routes...',
-        null when routes.phase == LoadPhase.empty =>
-          'No shuttle routes available.',
-        null when trips.phase == LoadPhase.refreshing =>
-          'Refreshing departures...',
-        null when trips.busy => 'Finding departures...',
-        null => 'No departures on this date.',
-        _ => 'Unable to load the schedule.',
+        ShuttleException.offline => l10n(context).connection,
+        ShuttleException.timeout => l10n(context).timeout,
+        null when routes.busy => l10n(context).loadingRoutes,
+        null when routes.phase == LoadPhase.empty => l10n(context).noRoutes,
+        null when trips.phase == LoadPhase.refreshing => l10n(
+          context,
+        ).refreshing,
+        null when trips.busy => l10n(context).finding,
+        null => l10n(context).noDepartures,
+        _ => l10n(context).scheduleError,
       };
       return SliverToBoxAdapter(
         child: Container(
@@ -316,17 +348,21 @@ class _Schedule extends StatelessWidget {
                 else ...[
                   Text(
                     failure != null
-                        ? 'Check your connection and try again.'
+                        ? l10n(context).checkConnection
                         : routes.items.isEmpty
-                        ? 'Check again later.'
-                        : 'Try another date or route.',
+                        ? l10n(context).checkLater
+                        : l10n(context).tryDate,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: failure == null ? model.refresh : model.retry,
                     icon: const Icon(Icons.refresh),
-                    label: Text(failure == null ? 'Refresh' : 'Retry'),
+                    label: Text(
+                      failure == null
+                          ? l10n(context).refresh
+                          : l10n(context).retry,
+                    ),
                   ),
                 ],
               ],

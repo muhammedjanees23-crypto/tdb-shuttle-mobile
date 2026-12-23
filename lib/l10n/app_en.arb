@@ -1,0 +1,197 @@
+{
+  "@@locale": "en",
+  "bookSeats": "Book seats",
+  "myBookings": "My Bookings",
+  "pilgrim": "Pilgrim Shuttle",
+  "board": "Travancore\nDevaswom Board",
+  "sabarimala": "Sabarimala",
+  "passenger": "Passenger details",
+  "fullName": "Full name",
+  "phone": "Phone number",
+  "phoneHelp": "Outside India, include + and your country code.",
+  "seats": "Seats",
+  "removeSeat": "Remove seat",
+  "addSeat": "Add seat",
+  "availabilityChanged": "Availability changed. Reduce the seat count or return to departures and refresh.",
+  "checking": "Checking reservation...",
+  "reserving": "Reserving seats...",
+  "checkReservation": "Check reservation",
+  "confirmBooking": "Confirm booking",
+  "retryBooking": "Retry booking",
+  "demo": "Demo booking only. No travel ticket will be issued.",
+  "connection": "Connection unavailable.",
+  "timeout": "The request timed out.",
+  "loadingRoutes": "Loading shuttle routes...",
+  "noRoutes": "No shuttle routes available.",
+  "refreshing": "Refreshing departures...",
+  "finding": "Finding departures...",
+  "noDepartures": "No departures on this date.",
+  "scheduleError": "Unable to load the schedule.",
+  "checkConnection": "Check your connection and try again.",
+  "checkLater": "Check again later.",
+  "tryDate": "Try another date or route.",
+  "refresh": "Refresh",
+  "retry": "Retry",
+  "chooseRoute": "Choose your route",
+  "travelDate": "Travel date",
+  "departures": "Departures",
+  "refreshDepartures": "Refresh departures",
+  "from": "FROM",
+  "to": "TO",
+  "today": "Today",
+  "departed": "Departed",
+  "fullyBooked": "Fully booked",
+  "fewSeats": "Few seats",
+  "available": "Available",
+  "seatLeft": " seat left",
+  "seatsLeft": " seats left",
+  "bookingClosed": "Booking closed",
+  "noSeats": "No seats remaining",
+  "lookupHelp": "Use the phone number entered when booking. This demo does not verify ownership.",
+  "searching": "Searching...",
+  "findBookings": "Find bookings",
+  "searchingBookings": "Searching for bookings",
+  "noBookings": "No bookings found for this number.",
+  "keepBooking": "Keep booking",
+  "confirmCancellation": "Confirm cancellation",
+  "cancelled": "Cancelled",
+  "confirmed": "Confirmed",
+  "cancelling": "Cancelling booking",
+  "cancelUnavailable": "Cancellation unavailable. This shuttle has departed.",
+  "retryCancellation": "Retry cancellation",
+  "cancelBooking": "Cancel booking",
+  "seat": "seat",
+  "seatPlural": "seats",
+  "language": "Language",
+  "nilakkal": "Nilakkal",
+  "pamba": "Pamba",
+  "erumely": "Erumely",
+  "errorInvalidKey": "A booking request identifier is required.",
+  "errorConflictingRequest": "These details differ from the original booking request.",
+  "errorOutcomeUnknown": "Your reservation may have succeeded. Retry this same request to confirm it without reserving twice.",
+  "errorUnexpected": "Unable to load the requested information.",
+  "errorNetwork": "The service is temporarily unavailable.",
+  "errorOffline": "The connection is unavailable.",
+  "errorTimeout": "The request timed out.",
+  "errorUnknownRoute": "Route not found.",
+  "errorUnknownTrip": "Trip not found.",
+  "errorInvalidName": "Enter a passenger name.",
+  "errorInvalidPhone": "Enter an Indian mobile number or include + and the country code.",
+  "errorInvalidSeats": "Select at least one seat.",
+  "errorInsufficientSeats": "There are not enough seats available.",
+  "errorDeparted": "This shuttle has already departed.",
+  "errorUnknownBooking": "Booking not found.",
+  "errorAlreadyCancelled": "This booking has already been cancelled.",
+  "upTo": "Up to {count} per selection",
+  "@upTo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "selected": "{count} selected",
+  "@selected": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "routeTo": "{origin} to {destination}",
+  "@routeTo": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "changeRoute": "Change route, from {origin} to {destination}",
+  "@changeRoute": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleDate": "{date}  ·  IST  ·  Demo schedule",
+  "@scheduleDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "departureTime": "Departure {time} IST",
+  "@departureTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelQuestion": "Cancel booking {id}?",
+  "@cancelQuestion": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "release": "Release {seats} for {origin} to {destination} on {date} at {time}?",
+  "@release": {
+    "placeholders": {
+      "seats": {
+        "type": "String"
+      },
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reference": "Reference {id}",
+  "@reference": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelFailed": "Cancellation failed. {error}",
+  "@cancelFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "success": "Booking confirmed. {count} {seats} reserved. Reference {id}.",
+  "@success": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -30,6 +30,7 @@ ShuttleApp createShuttleApp({
 }) {
   final api = MockShuttleApi(clock: clock, network: network);
   return ShuttleApp(
+    store: store,
     router: createAppRouter(clock: clock, store: store),
     tripRepository: MockTripRepository(api),
     bookingRepository: MockBookingRepository(api),

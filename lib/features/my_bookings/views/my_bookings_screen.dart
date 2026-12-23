@@ -1,3 +1,4 @@
+import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -9,7 +10,10 @@ import '../../../shared/widgets/ticket_divider.dart';
 import '../viewmodels/my_bookings_view_model.dart';
 
 class MyBookingsScreen extends StatefulWidget {
-  const MyBookingsScreen({super.key});
+  const MyBookingsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
+
   @override
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
@@ -45,7 +49,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     return PopScope(
       canPop: !busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('My Bookings')),
+        appBar: widget.embedded
+            ? null
+            : AppBar(title: Text(l10n(context).myBookings)),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -58,9 +64,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'Use the phone number entered when booking. This demo does not verify ownership.',
-                        style: TextStyle(color: AppTheme.muted),
+                      Text(
+                        l10n(context).lookupHelp,
+                        style: const TextStyle(color: AppTheme.muted),
                       ),
                       const SizedBox(height: 16),
                       TextField(
@@ -70,9 +76,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         enabled: !busy,
                         enableSuggestions: false,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone number',
-                          prefixIcon: Icon(Icons.phone_outlined),
+                        decoration: InputDecoration(
+                          labelText: l10n(context).phone,
+                          prefixIcon: const Icon(Icons.phone_outlined),
                         ),
                         onChanged: (_) => model.clear(),
                         onSubmitted: (_) => search(),
@@ -82,21 +88,21 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         onPressed: busy || model.loading ? null : search,
                         child: Text(
                           model.loading
-                              ? 'Searching...'
+                              ? l10n(context).searching
                               : model.error != null && model.failedId == null
-                              ? 'Retry'
-                              : 'Find bookings',
+                              ? l10n(context).retry
+                              : l10n(context).findBookings,
                         ),
                       ),
                       const SizedBox(height: 16),
                       if (model.loading)
-                        const LinearProgressIndicator(
-                          semanticsLabel: 'Searching for bookings',
+                        LinearProgressIndicator(
+                          semanticsLabel: l10n(context).searchingBookings,
                         ),
                       if (model.error != null && model.failedId == null)
-                        _ErrorMessage(model.error!.message),
+                        _ErrorMessage(errorText(context, model.error!)),
                       if (bookings != null && bookings.isEmpty)
-                        const Text('No bookings found for this number.'),
+                        Text(l10n(context).noBookings),
                     ],
                   );
                 },
@@ -114,28 +120,36 @@ class _BookingTicket extends StatelessWidget {
   final Booking booking;
 
   DateTime get _time => booking.departureUtc.add(IstTime.offset);
-  String get _date => DateFormat('EEE, d MMM y', 'en_US').format(_time);
-  String get _departure => "${DateFormat('h:mm a', 'en_US').format(_time)} IST";
-  String get _seats =>
-      "${booking.seats} ${booking.seats == 1 ? 'seat' : 'seats'}";
+  String _date(BuildContext context) =>
+      DateFormat('EEE, d MMM y', localeOf(context)).format(_time);
+  String _departure(BuildContext context) =>
+      "${DateFormat('h:mm a', localeOf(context)).format(_time)} IST";
+  String _seats(BuildContext context) =>
+      "${booking.seats} ${booking.seats == 1 ? l10n(context).seat : l10n(context).seatPlural}";
 
   Future<void> _confirm(BuildContext context, MyBookingsViewModel model) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text('Cancel booking ${booking.id}?'),
+        title: Text(l10n(context).cancelQuestion(booking.id)),
         content: Text(
-          'Release $_seats for ${booking.route.origin} to ${booking.route.destination} on $_date at $_departure?',
+          l10n(context).release(
+            _seats(context),
+            place(context, booking.route.origin),
+            place(context, booking.route.destination),
+            _date(context),
+            _departure(context),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep booking'),
+            child: Text(l10n(context).keepBooking),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm cancellation'),
+            child: Text(l10n(context).confirmCancellation),
           ),
         ],
       ),
@@ -169,13 +183,15 @@ class _BookingTicket extends StatelessWidget {
                   spacing: 14,
                   children: [
                     Text(
-                      'Reference ${booking.id}',
+                      l10n(context).reference(booking.id),
                       style: const TextStyle(color: AppTheme.muted),
                     ),
                     Semantics(
                       liveRegion: true,
                       child: Text(
-                        cancelled ? 'Cancelled' : 'Confirmed',
+                        cancelled
+                            ? l10n(context).cancelled
+                            : l10n(context).confirmed,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: cancelled ? AppTheme.muted : colors.primary,
@@ -186,10 +202,13 @@ class _BookingTicket extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${booking.route.origin} to ${booking.route.destination}',
+                  l10n(context).routeTo(
+                    place(context, booking.route.origin),
+                    place(context, booking.route.destination),
+                  ),
                   style: AppTheme.heading.copyWith(fontSize: 20),
                 ),
-                Text(_date),
+                Text(_date(context)),
               ],
             ),
           ),
@@ -203,31 +222,35 @@ class _BookingTicket extends StatelessWidget {
                   spacing: 16,
                   children: [
                     Text(
-                      _departure,
+                      _departure(context),
                       style: AppTheme.heading.copyWith(fontSize: 18),
                     ),
-                    Text(_seats),
+                    Text(_seats(context)),
                   ],
                 ),
                 if (model.pending == booking.id)
-                  const LinearProgressIndicator(
-                    semanticsLabel: 'Cancelling booking',
+                  LinearProgressIndicator(
+                    semanticsLabel: l10n(context).cancelling,
                   ),
                 if (failed)
-                  _ErrorMessage('Cancellation failed. ${model.error!.message}'),
+                  _ErrorMessage(
+                    l10n(
+                      context,
+                    ).cancelFailed(errorText(context, model.error!)),
+                  ),
                 if (!cancelled) ...[
                   const SizedBox(height: 12),
                   if (model.departed(booking))
-                    const Text(
-                      'Cancellation unavailable. This shuttle has departed.',
-                    )
+                    Text(l10n(context).cancelUnavailable)
                   else
                     OutlinedButton(
                       onPressed: model.pending == null
                           ? () => _confirm(context, model)
                           : null,
                       child: Text(
-                        failed ? 'Retry cancellation' : 'Cancel booking',
+                        failed
+                            ? l10n(context).retryCancellation
+                            : l10n(context).cancelBooking,
                       ),
                     ),
                 ],

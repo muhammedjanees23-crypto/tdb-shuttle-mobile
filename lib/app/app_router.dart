@@ -1,3 +1,4 @@
+import '../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -113,8 +114,18 @@ Future<void> _book(BuildContext context, Trip trip) async {
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          'Booking confirmed. $count ${count == 1 ? 'seat' : 'seats'} reserved. Reference ${result.booking.id}.',
+        content: Focus(
+          autofocus: true,
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n(context).success(
+                count.toString(),
+                count == 1 ? l10n(context).seat : l10n(context).seatPlural,
+                result.booking.id,
+              ),
+            ),
+          ),
         ),
         showCloseIcon: true,
       ),

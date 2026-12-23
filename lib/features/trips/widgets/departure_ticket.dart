@@ -1,3 +1,4 @@
+import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -22,31 +23,31 @@ class DepartureTicket extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = DateFormat(
       'h:mm a',
-      'en_US',
+      localeOf(context),
     ).format(trip.departureUtc.add(IstTime.offset));
     final colors = Theme.of(context).colorScheme;
     final available = availability == TripAvailability.available;
     final (status, icon, ink, tint) = switch (availability) {
       TripAvailability.departed => (
-        'Departed',
+        l10n(context).departed,
         Icons.schedule,
         AppTheme.muted,
         const Color(0xFFEEEFEF),
       ),
       TripAvailability.fullyBooked => (
-        'Fully booked',
+        l10n(context).fullyBooked,
         Icons.block,
         colors.error,
         const Color(0xFFFFEFEC),
       ),
       TripAvailability.available when trip.remainingSeats <= 4 => (
-        'Few seats',
+        l10n(context).fewSeats,
         Icons.timelapse,
         const Color(0xFF754600),
         const Color(0xFFFCEDD0),
       ),
       _ => (
-        'Available',
+        l10n(context).available,
         Icons.check_circle_outline,
         const Color(0xFF20563D),
         const Color(0xFFE6F2E8),
@@ -74,7 +75,7 @@ class DepartureTicket extends StatelessWidget {
                 children: [
                   Text(
                     time,
-                    semanticsLabel: 'Departure $time IST',
+                    semanticsLabel: l10n(context).departureTime(time),
                     style: TextStyle(
                       fontSize: 26,
                       height: 1.2,
@@ -147,8 +148,8 @@ class DepartureTicket extends StatelessWidget {
                                 ),
                                 TextSpan(
                                   text: trip.remainingSeats == 1
-                                      ? ' seat left'
-                                      : ' seats left',
+                                      ? l10n(context).seatLeft
+                                      : l10n(context).seatsLeft,
                                 ),
                               ],
                             ),
@@ -159,13 +160,13 @@ class DepartureTicket extends StatelessWidget {
                     ),
                     FilledButton(
                       onPressed: onBook,
-                      child: const Text('Book seats'),
+                      child: Text(l10n(context).bookSeats),
                     ),
                   ] else
                     Text(
                       availability == TripAvailability.departed
-                          ? 'Booking closed'
-                          : 'No seats remaining',
+                          ? l10n(context).bookingClosed
+                          : l10n(context).noSeats,
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 16,

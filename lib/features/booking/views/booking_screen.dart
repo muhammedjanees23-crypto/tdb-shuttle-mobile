@@ -1,3 +1,4 @@
+import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -35,7 +36,7 @@ class _BookingScreenState extends State<BookingScreen> {
       validate(input ?? '');
       return null;
     } on ShuttleException catch (e) {
-      return e.message;
+      return errorText(context, e);
     }
   }
 
@@ -67,7 +68,7 @@ class _BookingScreenState extends State<BookingScreen> {
       prefixIcon: Icon(icon),
       filled: true,
       fillColor: Colors.white,
-      errorMaxLines: 5,
+      errorMaxLines: 12,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -79,7 +80,7 @@ class _BookingScreenState extends State<BookingScreen> {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          title: const Text('Book seats', style: AppTheme.heading),
+          title: Text(l10n(context).bookSeats, style: AppTheme.heading),
           automaticallyImplyLeading: false,
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -115,10 +116,10 @@ class _BookingScreenState extends State<BookingScreen> {
                                   color: colors.secondary,
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
-                                    'Pilgrim Shuttle',
-                                    style: TextStyle(
+                                    l10n(context).pilgrim,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -128,7 +129,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              '${widget.route.origin} \u2192 ${widget.route.destination}',
+                              '${place(context, widget.route.origin)} \u2192 ${place(context, widget.route.destination)}',
                               style: AppTheme.heading.copyWith(
                                 fontSize: 22,
                                 color: Colors.white,
@@ -138,7 +139,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             Divider(color: colors.secondary),
                             const SizedBox(height: 6),
                             Text(
-                              "${DateFormat('EEE, d MMM y  \u00b7  h:mm a', 'en_US').format(date)} IST",
+                              "${DateFormat('EEE, d MMM y  \u00b7  h:mm a', localeOf(context)).format(date)} IST",
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -151,7 +152,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       Semantics(
                         header: true,
                         child: Text(
-                          'Passenger details',
+                          l10n(context).passenger,
                           style: AppTheme.heading.copyWith(fontSize: 21),
                         ),
                       ),
@@ -161,7 +162,10 @@ class _BookingScreenState extends State<BookingScreen> {
                         readOnly: model.locked,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
-                        decoration: field('Full name', Icons.person_outline),
+                        decoration: field(
+                          l10n(context).fullName,
+                          Icons.person_outline,
+                        ),
                         validator: (v) => _validate(v, BookingValidator.name),
                       ),
                       const SizedBox(height: 16),
@@ -169,11 +173,13 @@ class _BookingScreenState extends State<BookingScreen> {
                         controller: _phone,
                         readOnly: model.locked,
                         keyboardType: TextInputType.phone,
-                        decoration: field('Phone number', Icons.phone_outlined)
-                            .copyWith(
-                              helperText:
-                                  'Outside India, include + and your country code.',
-                              helperMaxLines: 4,
+                        decoration:
+                            field(
+                              l10n(context).phone,
+                              Icons.phone_outlined,
+                            ).copyWith(
+                              helperText: l10n(context).phoneHelp,
+                              helperMaxLines: 10,
                             ),
                         validator: (v) => _validate(v, BookingValidator.phone),
                       ),
@@ -188,20 +194,22 @@ class _BookingScreenState extends State<BookingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Seats',
+                                l10n(context).seats,
                                 style: AppTheme.heading.copyWith(fontSize: 20),
                               ),
                               Text(
-                                'Up to ${trip.remainingSeats} per selection',
+                                l10n(
+                                  context,
+                                ).upTo(trip.remainingSeats.toString()),
                                 style: const TextStyle(color: AppTheme.muted),
                               ),
                             ],
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               IconButton.outlined(
-                                tooltip: 'Remove seat',
+                                tooltip: l10n(context).removeSeat,
                                 onPressed:
                                     !model.locked &&
                                         model.canSubmit &&
@@ -218,8 +226,9 @@ class _BookingScreenState extends State<BookingScreen> {
                                   liveRegion: true,
                                   child: Text(
                                     '${model.quantity}',
-                                    semanticsLabel:
-                                        '${model.quantity} selected',
+                                    semanticsLabel: l10n(
+                                      context,
+                                    ).selected(model.quantity.toString()),
                                     style: AppTheme.heading.copyWith(
                                       fontSize: 22,
                                     ),
@@ -227,7 +236,7 @@ class _BookingScreenState extends State<BookingScreen> {
                                 ),
                               ),
                               IconButton.filled(
-                                tooltip: 'Add seat',
+                                tooltip: l10n(context).addSeat,
                                 onPressed:
                                     !model.locked &&
                                         model.canSubmit &&
@@ -247,8 +256,8 @@ class _BookingScreenState extends State<BookingScreen> {
                             liveRegion: true,
                             child: Text(
                               error == ShuttleException.insufficientSeats
-                                  ? 'Availability changed. Reduce the seat count or return to departures and refresh.'
-                                  : error.message,
+                                  ? l10n(context).availabilityChanged
+                                  : errorText(context, error),
                               style: TextStyle(
                                 color: colors.error,
                                 fontWeight: FontWeight.w600,
@@ -264,21 +273,21 @@ class _BookingScreenState extends State<BookingScreen> {
                           child: Text(
                             model.busy
                                 ? (model.unresolved
-                                      ? 'Checking reservation...'
-                                      : 'Reserving seats...')
+                                      ? l10n(context).checking
+                                      : l10n(context).reserving)
                                 : model.unresolved
-                                ? 'Check reservation'
+                                ? l10n(context).checkReservation
                                 : error == null
-                                ? 'Confirm booking'
-                                : 'Retry booking',
+                                ? l10n(context).confirmBooking
+                                : l10n(context).retryBooking,
                             textAlign: TextAlign.center,
                           ),
                         ),
                       ),
                       if (model.busy) const LinearProgressIndicator(),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Demo booking only. No travel ticket will be issued.',
+                      Text(
+                        l10n(context).demo,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.muted),
                       ),
