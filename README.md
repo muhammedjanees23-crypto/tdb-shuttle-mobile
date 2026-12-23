@@ -18,7 +18,8 @@ Android is the primary target. Native iOS builds require macOS and Xcode.
 1. Choose Nilakkal to Pamba and tomorrow's date. The 8:30 AM IST departure starts with 10 seats in a fresh session.
 2. Tap **Book seats**. Enter a sample name and a synthetic Indian mobile number or an international number with its + country code.
 3. Select three seats and confirm. On a simulated failure, retry with the retained entries.
-4. Verify the confirmation reference and seven remaining seats on the same departure. Check that full and departed trips have no booking action.
+4. Verify the confirmation reference and seven remaining seats on the same departure. Check that tomorrow's 7:00 AM IST trip is fully booked and has no booking action.
+5. Select Today at or after 5:30 AM IST. The first departure should show Departed with no booking action. Before then, use the deterministic departure check in [the trip screen tests](test/features/trips/trips_screen_test.dart).
 
 ## Design and limits
 
@@ -44,4 +45,4 @@ Run `flutter test --no-pub test/features/booking/booking_flow_test.dart` for the
 
 [Hero provenance](assets/images/README.md). Local fonts from Google Fonts include [Poppins](https://github.com/google/fonts/tree/main/ofl/poppins) ([license](assets/fonts/OFL.txt)) and [Noto Sans Malayalam](https://github.com/google/fonts/tree/main/ofl/notosansmalayalam) ([license](assets/fonts/OFL-Malayalam.txt)). No runtime asset downloads.
 
-P1 branch `feature/p1-trip-list` - [PR description](docs/P1-PR.md). GitHub PR pending approval and publication.
+P1 branch `feature/p1-trip-list` - [PR description](docs/P1-PR.md). [P1 pull request #1](https://github.com/muhammedjanees23-crypto/tdb-shuttle-mobile/pull/1).
