@@ -254,7 +254,7 @@ class _RoutePath extends StatelessWidget {
   }
 }
 
-class _DayTile extends StatelessWidget {
+class _DayTile extends StatefulWidget {
   const _DayTile({
     required this.date,
     required this.selected,
@@ -266,7 +266,37 @@ class _DayTile extends StatelessWidget {
   final bool today;
   final VoidCallback onTap;
   @override
+  State<_DayTile> createState() => _DayTileState();
+}
+
+class _DayTileState extends State<_DayTile> {
+  @override
+  void initState() {
+    super.initState();
+    _revealSelection();
+  }
+
+  @override
+  void didUpdateWidget(_DayTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.selected || oldWidget.date != widget.date) {
+      _revealSelection();
+    }
+  }
+
+  void _revealSelection() {
+    if (!widget.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.selected) return;
+      Scrollable.of(
+        context,
+      ).position.ensureVisible(context.findRenderObject()!, alignment: .5);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _DayTile(:date, :selected, :today, :onTap) = widget;
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
@@ -279,13 +309,7 @@ class _DayTile extends StatelessWidget {
           side: BorderSide(color: selected ? colors.primary : AppTheme.line),
         ),
         child: InkWell(
-          onTap: () {
-            onTap();
-            Scrollable.of(context).position.ensureVisible(
-              context.findRenderObject()!,
-              alignment: .5,
-            );
-          },
+          onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: ExcludeSemantics(
             child: Container(
