@@ -55,6 +55,12 @@ void main() {
     await tester.tap(find.text('Cancel booking'));
     await tester.pumpAndSettle();
     expect(find.text('Confirmed'), findsOneWidget);
+    expect(
+      find.text(
+        'Release 3 seats for Nilakkal to Pamba on Fri, 1 Jan 2027 at 8:30 AM IST?',
+      ),
+      findsOneWidget,
+    );
     hold = true;
     await tester.tap(find.text('Confirm cancellation'));
     await tester.pump();

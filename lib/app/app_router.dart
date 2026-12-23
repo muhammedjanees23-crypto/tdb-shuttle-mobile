@@ -31,7 +31,9 @@ GoRouter createAppRouter({required AppClock clock, SelectionStore? store}) {
         // A repeated platform URI must still reach an already mounted screen.
         return '/?visit=${++visit}';
       }
-      if (uri.path != '/' && uri.path != '/book' && uri.path != '/my-bookings') {
+      if (uri.path != '/' &&
+          uri.path != '/book' &&
+          uri.path != '/my-bookings') {
         return '/';
       }
       return null;

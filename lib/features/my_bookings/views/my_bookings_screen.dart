@@ -113,6 +113,12 @@ class _BookingTicket extends StatelessWidget {
   const _BookingTicket(this.booking);
   final Booking booking;
 
+  DateTime get _time => booking.departureUtc.add(IstTime.offset);
+  String get _date => DateFormat('EEE, d MMM y', 'en_US').format(_time);
+  String get _departure => "${DateFormat('h:mm a', 'en_US').format(_time)} IST";
+  String get _seats =>
+      "${booking.seats} ${booking.seats == 1 ? 'seat' : 'seats'}";
+
   Future<void> _confirm(BuildContext context, MyBookingsViewModel model) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -120,7 +126,7 @@ class _BookingTicket extends StatelessWidget {
         scrollable: true,
         title: Text('Cancel booking ${booking.id}?'),
         content: Text(
-          'Release the reserved seats for ${booking.route.origin} to ${booking.route.destination}?',
+          'Release $_seats for ${booking.route.origin} to ${booking.route.destination} on $_date at $_departure?',
         ),
         actions: [
           TextButton(
@@ -142,7 +148,7 @@ class _BookingTicket extends StatelessWidget {
     final model = context.watch<MyBookingsViewModel>();
     final cancelled = booking.status == BookingStatus.cancelled;
     final failed = model.failedId == booking.id;
-    final time = booking.departureUtc.add(IstTime.offset);
+
     final colors = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -183,7 +189,7 @@ class _BookingTicket extends StatelessWidget {
                   '${booking.route.origin} to ${booking.route.destination}',
                   style: AppTheme.heading.copyWith(fontSize: 20),
                 ),
-                Text(DateFormat('EEE, d MMM y', 'en_US').format(time)),
+                Text(_date),
               ],
             ),
           ),
@@ -197,12 +203,10 @@ class _BookingTicket extends StatelessWidget {
                   spacing: 16,
                   children: [
                     Text(
-                      "${DateFormat('h:mm a', 'en_US').format(time)} IST",
+                      _departure,
                       style: AppTheme.heading.copyWith(fontSize: 18),
                     ),
-                    Text(
-                      "${booking.seats} ${booking.seats == 1 ? 'seat' : 'seats'}",
-                    ),
+                    Text(_seats),
                   ],
                 ),
                 if (model.pending == booking.id)
