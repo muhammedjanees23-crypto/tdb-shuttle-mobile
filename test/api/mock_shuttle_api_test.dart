@@ -18,6 +18,7 @@ void main() {
   late Trip trip;
   late bool fail;
   DateTime? advanceTo;
+  var sequence = 0;
 
   Future<Trip> current() async =>
       (await api.getTrips(route, day)).singleWhere((t) => t.id == trip.id);
@@ -28,6 +29,7 @@ void main() {
     String name = ' ലക്ഷ്മി ',
     String number = phone,
   }) => BookingRequest(
+    idempotencyKey: 'request-${sequence++}',
     tripId: id ?? trip.id,
     passengerName: name,
     phone: number,

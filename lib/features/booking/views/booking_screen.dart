@@ -55,7 +55,9 @@ class _BookingScreenState extends State<BookingScreen> {
     final trip = model.trip;
     final colors = Theme.of(context).colorScheme;
     final date = trip.departureUtc.add(IstTime.offset);
-    final error = model.departed
+    final error = model.unresolved
+        ? model.failure
+        : model.departed
         ? ShuttleException.departed
         : trip.isFull
         ? ShuttleException.insufficientSeats
@@ -73,7 +75,7 @@ class _BookingScreenState extends State<BookingScreen> {
       ),
     );
     return PopScope(
-      canPop: !model.busy,
+      canPop: !model.locked,
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -82,7 +84,7 @@ class _BookingScreenState extends State<BookingScreen> {
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: const BackButtonIcon(),
-            onPressed: model.busy ? null : () => context.pop(),
+            onPressed: model.locked ? null : () => context.pop(),
           ),
         ),
         body: SafeArea(
@@ -156,7 +158,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _name,
-                        readOnly: model.busy,
+                        readOnly: model.locked,
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.next,
                         decoration: field('Full name', Icons.person_outline),
@@ -165,7 +167,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _phone,
-                        readOnly: model.busy,
+                        readOnly: model.locked,
                         keyboardType: TextInputType.phone,
                         decoration: field('Phone number', Icons.phone_outlined)
                             .copyWith(
@@ -200,7 +202,10 @@ class _BookingScreenState extends State<BookingScreen> {
                             children: [
                               IconButton.outlined(
                                 tooltip: 'Remove seat',
-                                onPressed: model.canSubmit && model.quantity > 1
+                                onPressed:
+                                    !model.locked &&
+                                        model.canSubmit &&
+                                        model.quantity > 1
                                     ? () => model.changeSeats(-1)
                                     : null,
                                 icon: const Icon(Icons.remove),
@@ -224,7 +229,8 @@ class _BookingScreenState extends State<BookingScreen> {
                               IconButton.filled(
                                 tooltip: 'Add seat',
                                 onPressed:
-                                    model.canSubmit &&
+                                    !model.locked &&
+                                        model.canSubmit &&
                                         model.quantity < trip.remainingSeats
                                     ? () => model.changeSeats(1)
                                     : null,
@@ -257,7 +263,11 @@ class _BookingScreenState extends State<BookingScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Text(
                             model.busy
-                                ? 'Reserving seats...'
+                                ? (model.unresolved
+                                      ? 'Checking reservation...'
+                                      : 'Reserving seats...')
+                                : model.unresolved
+                                ? 'Check reservation'
                                 : error == null
                                 ? 'Confirm booking'
                                 : 'Retry booking',
