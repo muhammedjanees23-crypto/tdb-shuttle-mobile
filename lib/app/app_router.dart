@@ -6,6 +6,8 @@ import '../core/storage/trip_selection.dart';
 import '../core/utils/ist_time.dart';
 import '../features/booking/viewmodels/booking_view_model.dart';
 import '../features/booking/views/booking_screen.dart';
+import '../features/my_bookings/viewmodels/my_bookings_view_model.dart';
+import '../features/my_bookings/views/my_bookings_screen.dart';
 import '../features/trips/viewmodels/trips_view_model.dart';
 import '../features/trips/views/trips_screen.dart';
 import '../models/booking_result.dart';
@@ -29,7 +31,9 @@ GoRouter createAppRouter({required AppClock clock, SelectionStore? store}) {
         // A repeated platform URI must still reach an already mounted screen.
         return '/?visit=${++visit}';
       }
-      if (uri.path != '/' && uri.path != '/book') return '/';
+      if (uri.path != '/' && uri.path != '/book' && uri.path != '/my-bookings') {
+        return '/';
+      }
       return null;
     },
     routes: [
@@ -49,11 +53,28 @@ GoRouter createAppRouter({required AppClock clock, SelectionStore? store}) {
             builder: (context, _) => TripsScreen(
               link: incoming,
               visit: visit,
+              onMyBookings: () => context.push(
+                '/my-bookings',
+                extra: context.read<TripsViewModel>().applyBooking,
+              ),
               onBook: (trip) => _book(context, trip),
             ),
           );
         },
         routes: [
+          GoRoute(
+            path: 'my-bookings',
+            redirect: (_, state) =>
+                state.extra is ValueChanged<BookingResult> ? null : '/',
+            builder: (context, state) => ChangeNotifierProvider(
+              create: (context) => MyBookingsViewModel(
+                repository: context.read<BookingRepository>(),
+                clock: clock,
+                onCancelled: state.extra! as ValueChanged<BookingResult>,
+              ),
+              child: const MyBookingsScreen(),
+            ),
+          ),
           GoRoute(
             path: 'book',
             redirect: (_, state) => state.extra is _Journey ? null : '/',
