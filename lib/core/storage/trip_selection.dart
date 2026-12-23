@@ -40,6 +40,17 @@ final class SelectionStore {
   static const key = 'trips.selection';
   Future<void> _writes = Future.value();
 
+  String readLanguage() =>
+      _preferences.get('app.language') == 'ml' ? 'ml' : 'en';
+
+  Future<void> saveLanguage(String language) async {
+    try {
+      await _preferences.setString('app.language', language);
+    } on Exception {
+      debugPrint('Language preference could not be saved.');
+    }
+  }
+
   TripSelection? read() {
     final value = _preferences.get(key);
     if (value is! String || value.length > 160) return null;

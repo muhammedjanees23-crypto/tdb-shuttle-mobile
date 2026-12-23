@@ -1,3 +1,4 @@
+import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -28,14 +29,19 @@ class JourneyPicker extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                'Choose your route',
+                l10n(context).chooseRoute,
                 style: AppTheme.heading.copyWith(fontSize: 24),
               ),
             ),
             for (final r in routes)
               ListTile(
                 selected: r.id == id,
-                title: Text('${r.origin} to ${r.destination}'),
+                title: Text(
+                  l10n(context).routeTo(
+                    place(context, r.origin),
+                    place(context, r.destination),
+                  ),
+                ),
                 leading: const Icon(Icons.directions_bus_outlined),
                 trailing: r.id == id ? const Icon(Icons.check_circle) : null,
                 onTap: () => Navigator.pop(context, r.id),
@@ -76,9 +82,13 @@ class JourneyPicker extends StatelessWidget {
             ),
             child: Semantics(
               button: true,
-              label:
-                  'Change route, from ${route.origin} to ${route.destination}',
+              onTap: () => _choose(context, routes, id),
+              label: l10n(context).changeRoute(
+                place(context, route.origin),
+                place(context, route.destination),
+              ),
               child: InkWell(
+                excludeFromSemantics: true,
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => _choose(context, routes, id),
                 child: ExcludeSemantics(child: _RoutePath(route: route)),
@@ -94,11 +104,11 @@ class JourneyPicker extends StatelessWidget {
             spacing: 8,
             children: [
               Text(
-                'Travel date',
+                l10n(context).travelDate,
                 style: AppTheme.heading.copyWith(fontSize: 21),
               ),
               Text(
-                DateFormat.yMMMM('en_US').format(day),
+                DateFormat.yMMMM(localeOf(context)).format(day),
                 style: const TextStyle(
                   color: AppTheme.muted,
                   fontWeight: FontWeight.w600,
@@ -137,13 +147,15 @@ class JourneyPicker extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        'Departures',
+                        l10n(context).departures,
                         style: AppTheme.heading.copyWith(fontSize: 24),
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${DateFormat.MMMd('en_US').format(day)}  \u00b7  IST  \u00b7  Demo schedule',
+                      l10n(context).scheduleDate(
+                        DateFormat.MMMd(localeOf(context)).format(day),
+                      ),
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 14,
@@ -153,7 +165,7 @@ class JourneyPicker extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Refresh departures',
+                tooltip: l10n(context).refreshDepartures,
                 onPressed: busy ? null : model.refresh,
                 icon: const Icon(Icons.refresh_rounded),
               ),
@@ -192,8 +204,8 @@ class _RoutePath extends StatelessWidget {
       builder: (context, box) {
         final compact =
             box.maxWidth < MediaQuery.textScalerOf(context).scale(300);
-        final from = stop('FROM', route.origin);
-        final to = stop('TO', route.destination);
+        final from = stop(l10n(context).from, place(context, route.origin));
+        final to = stop(l10n(context).to, place(context, route.destination));
         final connector = Flex(
           direction: compact ? Axis.vertical : Axis.horizontal,
           children: [
@@ -300,8 +312,9 @@ class _DayTileState extends State<_DayTile> {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
+      onTap: onTap,
       selected: selected,
-      label: DateFormat.yMMMMEEEEd('en_US').format(date),
+      label: DateFormat.yMMMMEEEEd(localeOf(context)).format(date),
       child: Material(
         color: selected ? colors.primary : Colors.white,
         shape: RoundedRectangleBorder(
@@ -309,16 +322,19 @@ class _DayTileState extends State<_DayTile> {
           side: BorderSide(color: selected ? colors.primary : AppTheme.line),
         ),
         child: InkWell(
+          excludeFromSemantics: true,
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: ExcludeSemantics(
             child: Container(
-              constraints: const BoxConstraints(minWidth: 60),
+              constraints: const BoxConstraints(minWidth: 60, minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
               child: Column(
                 children: [
                   Text(
-                    today ? 'Today' : DateFormat.E('en_US').format(date),
+                    today
+                        ? l10n(context).today
+                        : DateFormat.E(localeOf(context)).format(date),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -326,7 +342,7 @@ class _DayTileState extends State<_DayTile> {
                     ),
                   ),
                   Text(
-                    DateFormat.d('en_US').format(date),
+                    DateFormat.d(localeOf(context)).format(date),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 22,
