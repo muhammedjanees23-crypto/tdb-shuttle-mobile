@@ -89,10 +89,7 @@ final class MockShuttleApi {
           previous.phone != phone) {
         throw ShuttleException.conflictingRequest;
       }
-      return BookingResult(
-        booking: previous,
-        updatedTrip: _trips[previous.tripId]!,
-      );
+      return _reply(previous);
     }
     final trip = _trips[request.tripId] ?? (throw ShuttleException.unknownTrip);
     final now = _clock().toUtc();
@@ -113,10 +110,17 @@ final class MockShuttleApi {
     _trips[trip.id] = updated;
     _bookings[booking.id] = booking;
     _bookingIdsByKey[key] = booking.id;
+    return _reply(booking);
+  }
+
+  BookingResult _reply(Booking booking) {
     if (_network.loseBookingResponse?.call() ?? false) {
       throw ShuttleException.outcomeUnknown;
     }
-    return BookingResult(booking: booking, updatedTrip: updated);
+    return BookingResult(
+      booking: booking,
+      updatedTrip: _trips[booking.tripId]!,
+    );
   }
 
   Future<List<Booking>> getBookings(String phone) async {

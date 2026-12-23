@@ -29,6 +29,7 @@ void main() {
   late BookingViewModel vm;
   late bool failBefore;
   late bool loseAfter;
+  late bool offline;
   Future<Trip> current() async =>
       (await api.getTrips('NLK-PMB', date)).singleWhere((t) => t.id == trip.id);
 
@@ -50,12 +51,14 @@ void main() {
     now = date;
     failBefore = false;
     loseAfter = false;
+    offline = false;
     api = MockShuttleApi(
       clock: () => now,
       network: MockNetwork(
         fixedDelay: Duration.zero,
         wait: (_) async {},
         shouldFail: () => failBefore,
+        isOffline: () => offline,
         loseBookingResponse: () => loseAfter,
       ),
     );
@@ -138,11 +141,15 @@ void main() {
       expect((await current()).remainingSeats, 0);
       vm.changeSeats(-1);
       expect(vm.quantity, 10);
-      failBefore = true;
+      offline = true;
       await vm.submit('Changed', phone);
       expect(vm.unresolved, isTrue);
+      offline = false;
+      await vm.submit('Changed', '9876543211');
+      expect(vm.failure, ShuttleException.outcomeUnknown);
+      expect(repo.attempts, everyElement(same(repo.attempts.first)));
       now = trip.departureUtc;
-      failBefore = false;
+      loseAfter = false;
       final recovered = await vm.submit('Test', phone);
       expect(recovered!.booking.id, original.id);
       expect(repo.attempts.map((a) => a.idempotencyKey).toSet(), hasLength(1));

@@ -21,7 +21,7 @@ void main() {
       clock: () => now,
       network: MockNetwork(
         fixedDelay: const Duration(milliseconds: 300),
-        loseBookingResponse: () => loseResponse,
+        loseBookingResponse: () => loseResponse && calls == 3,
         shouldFail: () {
           calls++;
           return fail && calls == 3;

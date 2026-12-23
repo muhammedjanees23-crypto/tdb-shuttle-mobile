@@ -36,7 +36,7 @@ final class MockNetwork {
   final bool Function()? isOffline;
   final bool Function()? shouldFail;
 
-  /// Called only after a new booking has been recorded.
+  /// Drop a committed result, including a reply to a same-key retry.
   final bool Function()? loseBookingResponse;
   final Future<void> Function(Duration)? _wait;
   final Random _random;

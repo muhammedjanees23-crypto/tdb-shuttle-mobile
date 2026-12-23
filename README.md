@@ -52,11 +52,13 @@ Preference failures allow session-only use. Custom schemes do not authenticate s
 
 ## P3 safe submit
 
+[P3 pull request #3](https://github.com/muhammedjanees23-crypto/tdb-shuttle-mobile/pull/3)
+
 One UUID identifies a logical booking. Retrying the same normalized payload reuses it. Changing details after a definite failure starts a new attempt. Concurrent taps are blocked. After a lost confirmation, the form locks its details and Back until **Check reservation** resolves the original request. A connection failure during this check leaves the result uncertain. There are no automatic retries.
 
 The mock indexes committed bookings by key. Replays return the original reservation and current inventory even after departure. Conflicting payloads are rejected. No passenger details or keys are written to preferences. Protection lasts for this in-memory session. Production needs durable, authenticated server-side idempotency and recovery across process termination.
 
-Run `flutter test --no-pub test/features/booking` for deterministic failure and retry checks. Set `MockNetwork(loseBookingResponse: () => true, failureRate: 0)` in a test to lose the first confirmation after commit.
+Run `flutter test --no-pub test/features/booking` for deterministic failure and retry checks. Use a scripted `MockNetwork.loseBookingResponse` callback to drop one or more committed replies. Return false to simulate recovery.
 
 ## Verify
 
