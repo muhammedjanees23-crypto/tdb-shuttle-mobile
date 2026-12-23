@@ -32,6 +32,8 @@ Android is the primary target. Native iOS builds require macOS and Xcode.
 
 ## P2 deep links and restoration
 
+[P2 pull request #2](https://github.com/muhammedjanees23-crypto/tdb-shuttle-mobile/pull/2)
+
 The device stores only the selected route ID and IST calendar date in one SharedPreferences entry. A valid link overrides that pair. Back retraces route and date changes within the current session. Reopening restores the last pair, without restoring history or reservations. Invalid links leave the current selection or startup defaults in place. A missing route falls back to Nilakkal to Pamba or the first route. An expired saved date falls back to today.
 
 Install the updated app on a device or simulator. Run these commands from a host shell with a date in today's eight-day IST window. The example works from 20 through 27 December 2026 IST.

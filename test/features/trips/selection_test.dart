@@ -116,6 +116,9 @@ void main() {
       expect(prefs.getKeys(), {SelectionStore.key});
       await t.pumpWidget(const SizedBox.shrink());
       await t.pumpAndSettle();
+      // Keep the platform store, but discard the first app's cached preferences.
+      SharedPreferences.resetStatic();
+      prefs = await SharedPreferences.getInstance();
       final vm = await start(t);
       expect(vm.selectedRouteId, 'PMB-NLK');
       expect(vm.selectedDate, DateTime.utc(2026, 12, 24));
