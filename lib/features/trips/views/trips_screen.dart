@@ -8,6 +8,9 @@ import '../../../core/errors/shuttle_exception.dart';
 import '../../../core/storage/trip_selection.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/trip.dart';
+import '../../../shared/widgets/language_selector.dart';
+import '../../../shared/widgets/journey_tab_bar.dart';
+import '../../my_bookings/viewmodels/my_bookings_view_model.dart';
 import '../viewmodels/trips_view_model.dart';
 import '../widgets/journey_picker.dart';
 import '../widgets/departure_ticket.dart';
@@ -17,10 +20,12 @@ class TripsScreen extends StatefulWidget {
     super.key,
     this.onBook,
     this.onMyBookings,
+    this.myBookings,
     this.link,
     this.visit = 0,
   });
   final VoidCallback? onMyBookings;
+  final Widget? myBookings;
   final TripSelection? link;
   final int visit;
 
@@ -36,6 +41,7 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Timer? _boundary;
   bool _paused = false;
+  int _selectedIndex = 0;
   late final TripsViewModel _model;
 
   void _scheduleBoundary() {
@@ -71,6 +77,7 @@ class _TripsScreenState extends State<TripsScreen> {
     final link = widget.link;
     final visit = widget.visit;
     if (link != null && oldWidget.visit != visit) {
+      _selectedIndex = 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.visit == visit) unawaited(_model.openLink(link));
       });
@@ -90,74 +97,70 @@ class _TripsScreenState extends State<TripsScreen> {
     final hasHistory = context.select(
       (TripsViewModel model) => model.canGoBack,
     );
+    final hasBookingsTab = widget.myBookings != null;
+    final cancellationPending = hasBookingsTab
+        ? context.select((MyBookingsViewModel model) => model.pending != null)
+        : false;
     return PopScope<Object?>(
-      canPop: !hasHistory,
+      canPop: !cancellationPending && _selectedIndex == 0 && !hasHistory,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && mounted) unawaited(_model.back());
+        if (popped || !mounted || cancellationPending) return;
+        if (_selectedIndex == 1) {
+          setState(() => _selectedIndex = 0);
+        } else if (hasHistory) {
+          unawaited(_model.back());
+        }
       },
       child: Scaffold(
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
-              child: RefreshIndicator(
-                onRefresh: context.read<TripsViewModel>().refresh,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    const SliverToBoxAdapter(child: _JourneyBanner()),
-                    if (context.watch<ValueChanged<Locale>?>() != null)
-                      SliverToBoxAdapter(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Semantics(
-                              label: l10n(context).language,
-                              child: DropdownButton<Locale>(
-                                value: Localizations.localeOf(context),
-                                itemHeight: 48,
-                                onChanged: (value) {
-                                  if (value != null) {
-                                    context.read<ValueChanged<Locale>>()(value);
-                                  }
-                                },
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: Locale('en'),
-                                    child: Text('English'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: Locale('ml'),
-                                    child: Text('മലയാളം'),
-                                  ),
-                                ],
+              child: Column(
+                children: [
+                  const _JourneyBanner(),
+                  if (hasBookingsTab)
+                    JourneyTabBar(
+                      selectedIndex: _selectedIndex,
+                      tripsLabel: l10n(context).tripsTab,
+                      bookingsLabel: l10n(context).myBookings,
+                      onChanged: (index) {
+                        if (cancellationPending) return;
+                        FocusScope.of(context).unfocus();
+                        setState(() => _selectedIndex = index);
+                      },
+                    )
+                  else if (widget.onMyBookings != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: widget.onMyBookings,
+                        icon: const Icon(Icons.confirmation_number_outlined),
+                        label: Text(l10n(context).myBookings),
+                      ),
+                    ),
+                  Expanded(
+                    child: IndexedStack(
+                      index: hasBookingsTab ? _selectedIndex : 0,
+                      children: [
+                        RefreshIndicator(
+                          onRefresh: _model.refresh,
+                          child: CustomScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            slivers: [
+                              const SliverToBoxAdapter(child: JourneyPicker()),
+                              _Schedule(onBook: widget.onBook),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 24),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      ),
-                    if (widget.onMyBookings != null)
-                      SliverToBoxAdapter(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: TextButton.icon(
-                              onPressed: widget.onMyBookings,
-                              icon: const Icon(
-                                Icons.confirmation_number_outlined,
-                              ),
-                              label: Text(l10n(context).myBookings),
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SliverToBoxAdapter(child: JourneyPicker()),
-                    _Schedule(onBook: widget.onBook),
-                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                  ],
-                ),
+                        if (hasBookingsTab) widget.myBookings!,
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -173,6 +176,7 @@ class _JourneyBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final onLocaleChanged = context.watch<ValueChanged<Locale>?>();
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -215,33 +219,63 @@ class _JourneyBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          'TDB',
-                          style: AppTheme.heading.copyWith(
-                            fontSize: 24,
-                            color: const Color(0xFFF4D59A),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Text(
+                                'TDB',
+                                style: AppTheme.heading.copyWith(
+                                  fontSize: 24,
+                                  color: const Color(0xFFF4D59A),
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 30,
+                                color: colors.secondary,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  l10n(context).board,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Container(
-                          width: 1,
-                          height: 30,
-                          color: colors.secondary,
-                          margin: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                        Flexible(
-                          child: Text(
-                            l10n(context).board,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              height: 1.2,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        if (onLocaleChanged != null &&
+                            width >= 360 &&
+                            !large) ...[
+                          const SizedBox(width: 8),
+                          LanguageSelector(
+                            locale: Localizations.localeOf(context),
+                            onChanged: onLocaleChanged,
+                            label: l10n(context).language,
                           ),
-                        ),
+                        ],
                       ],
                     ),
+                    if (onLocaleChanged != null && (width < 360 || large)) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: LanguageSelector(
+                          locale: Localizations.localeOf(context),
+                          onChanged: onLocaleChanged,
+                          label: l10n(context).language,
+                        ),
+                      ),
+                    ],
                     SizedBox(height: width > 550 ? 56 : 30),
                     Semantics(
                       header: true,

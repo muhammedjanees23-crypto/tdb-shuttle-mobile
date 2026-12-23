@@ -37,6 +37,7 @@
   "departures": "Departures",
   "refreshDepartures": "Refresh departures",
   "from": "FROM",
+  "tripsTab": "Trips",
   "to": "TO",
   "today": "Today",
   "departed": "Departed",

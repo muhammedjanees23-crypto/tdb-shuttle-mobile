@@ -53,14 +53,18 @@ GoRouter createAppRouter({required AppClock clock, SelectionStore? store}) {
               store: store,
               initialLink: incoming,
             )..initialize(),
-            builder: (context, _) => TripsScreen(
-              link: incoming,
-              visit: visit,
-              onMyBookings: () => context.push(
-                '/my-bookings',
-                extra: context.read<TripsViewModel>().applyBooking,
+            builder: (context, _) => ChangeNotifierProvider(
+              create: (context) => MyBookingsViewModel(
+                repository: context.read<BookingRepository>(),
+                clock: clock,
+                onCancelled: context.read<TripsViewModel>().applyBooking,
               ),
-              onBook: (trip) => _book(context, trip),
+              child: TripsScreen(
+                link: incoming,
+                visit: visit,
+                myBookings: const MyBookingsScreen(embedded: true),
+                onBook: (trip) => _book(context, trip),
+              ),
             ),
           );
         },

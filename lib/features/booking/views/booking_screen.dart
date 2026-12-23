@@ -1,3 +1,5 @@
+import 'package:tdb_shuttle_mobile/shared/widgets/phone_number_field.dart';
+
 import '../../../core/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -169,19 +171,9 @@ class _BookingScreenState extends State<BookingScreen> {
                         validator: (v) => _validate(v, BookingValidator.name),
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
+                      PhoneNumberField(
                         controller: _phone,
-                        readOnly: model.locked,
-                        keyboardType: TextInputType.phone,
-                        decoration:
-                            field(
-                              l10n(context).phone,
-                              Icons.phone_outlined,
-                            ).copyWith(
-                              helperText: l10n(context).phoneHelp,
-                              helperMaxLines: 10,
-                            ),
-                        validator: (v) => _validate(v, BookingValidator.phone),
+                        label: l10n(context).phone,
                       ),
                       const SizedBox(height: 22),
                       Wrap(
