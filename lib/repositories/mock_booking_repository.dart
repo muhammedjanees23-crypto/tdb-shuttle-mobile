@@ -17,6 +17,6 @@ final class MockBookingRepository implements BookingRepository {
   Future<List<Booking>> getBookings(String phone) => _api.getBookings(phone);
 
   @override
-  Future<Booking> cancelBooking(String bookingId) =>
-      _api.cancelBooking(bookingId);
+  Future<BookingResult> cancelBooking(String bookingId) =>
+      _api.cancelWithInventory(bookingId);
 }
