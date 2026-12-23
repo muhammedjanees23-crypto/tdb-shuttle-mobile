@@ -11,6 +11,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     bool fail = false,
+    bool loseResponse = false,
     String time = '8:30 AM',
   }) async {
     calls = 0;
@@ -20,6 +21,7 @@ void main() {
       clock: () => now,
       network: MockNetwork(
         fixedDelay: const Duration(milliseconds: 300),
+        loseBookingResponse: () => loseResponse,
         shouldFail: () {
           calls++;
           return fail && calls == 3;
@@ -82,6 +84,40 @@ void main() {
     );
     expect(calls, 2);
   });
+
+  testWidgets(
+    'lost confirmation locks edits and recovers seven remaining on retry',
+    (tester) async {
+      await open(tester, loseResponse: true);
+      await enter(tester);
+      await press(tester, find.byTooltip('Add seat'));
+      await press(tester, find.byTooltip('Add seat'));
+      await press(tester, find.text('Confirm booking'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Your reservation may have succeeded'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widgetList<TextField>(find.byType(TextField))
+            .every((field) => field.readOnly),
+        isTrue,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await press(tester, find.text('Check reservation'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          'Booking confirmed. 3 seats reserved. Reference B1',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('7 seats left', findRichText: true), findsOneWidget);
+      expect(calls, 4);
+    },
+  );
 
   testWidgets('booking three of ten displays seven without any refresh', (
     tester,

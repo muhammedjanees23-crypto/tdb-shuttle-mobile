@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/shuttle_exception.dart';
 import '../../../core/utils/booking_validator.dart';
@@ -30,18 +31,25 @@ final class BookingViewModel extends ChangeNotifier {
   bool _disposed = false;
   bool _busy = false;
   bool _confirmed = false;
+  BookingRequest? _attempt;
+  bool _unresolved = false;
   int _quantity = 1;
   ShuttleException? _failure;
 
   int get quantity => _quantity;
   bool get busy => _busy;
+  bool get unresolved => _unresolved;
+  bool get locked => _busy || _unresolved;
   bool get departed => trip.hasDeparted(_clock());
   bool get canSubmit =>
-      !_disposed && !_busy && !_confirmed && trip.isBookable(_clock());
+      !_disposed &&
+      !_busy &&
+      !_confirmed &&
+      (_unresolved || trip.isBookable(_clock()));
   ShuttleException? get failure => _failure;
 
   void changeSeats(int by) {
-    if (!canSubmit || by == 0) return;
+    if (locked || !canSubmit || by == 0) return;
     final next = _quantity + by;
     if (next < 1 || next > trip.remainingSeats) return;
     _quantity = next;
@@ -59,21 +67,37 @@ final class BookingViewModel extends ChangeNotifier {
     _failure = null;
     notifyListeners();
     try {
-      BookingValidator.seats(_quantity, trip.remainingSeats);
-      final result = await _repository.createBooking(
-        BookingRequest(
-          tripId: trip.id,
-          passengerName: BookingValidator.name(name),
-          phone: BookingValidator.phone(phone),
-          seats: _quantity,
-        ),
-      );
+      if (!_unresolved) {
+        BookingValidator.seats(_quantity, trip.remainingSeats);
+        final passenger = BookingValidator.name(name);
+        final number = BookingValidator.phone(phone);
+        final previous = _attempt;
+        if (previous == null ||
+            previous.passengerName != passenger ||
+            previous.phone != number ||
+            previous.seats != _quantity) {
+          _attempt = BookingRequest(
+            idempotencyKey: const Uuid().v4(),
+            tripId: trip.id,
+            passengerName: passenger,
+            phone: number,
+            seats: _quantity,
+          );
+        }
+      }
+      final result = await _repository.createBooking(_attempt!);
+      _unresolved = false;
       _confirmed = true;
       return result;
     } on ShuttleException catch (error) {
-      _failure = error;
+      // A failed retry cannot establish whether the original write succeeded.
+      if (error == ShuttleException.outcomeUnknown) _unresolved = true;
+      _failure = _unresolved ? ShuttleException.outcomeUnknown : error;
     } on Exception {
-      _failure = ShuttleException.unexpected;
+      _unresolved = _attempt != null;
+      _failure = _unresolved
+          ? ShuttleException.outcomeUnknown
+          : ShuttleException.unexpected;
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
